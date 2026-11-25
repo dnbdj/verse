@@ -366,7 +366,16 @@ pub fn run_replacer(download: std::path::PathBuf, target: std::path::PathBuf) ->
     let staged = target.with_extension("update.exe");
     let backup = target.with_extension("previous.exe");
     let _ = fs::remove_file(&staged);
-    let _ = fs::remove_file(&backup);
+    // A previous attempt that failed between the two renames can leave the app
+    // missing and the backup holding the only build that still runs. Put it back
+    // instead of deleting the last thing that can start, and treat a backup
+    // beside an intact app as stale.
+    if !target.is_file() && backup.is_file() {
+        let _ = fs::rename(&backup, &target);
+    }
+    if target.is_file() {
+        let _ = fs::remove_file(&backup);
+    }
 
     // Stage the replacement on the same volume as the app, so putting it in place
     // is a rename instead of an in-place copy that could leave a half-written exe.
@@ -445,12 +454,13 @@ fn start_replacer(download: &std::path::Path) -> Result<std::process::Child, Str
     let _ = fs::remove_file(ready_path());
     fs::copy(&current, &updater).map_err(|e| format!("could not prepare the updater: {e}"))?;
 
+    // Paths go across as native arguments, not display strings: a temp folder or
+    // install path under a non-ASCII user name would otherwise arrive mangled and
+    // the updater could not find the download or the app.
     let child = Command::new(&updater)
-        .args([
-            REPLACE_FLAG,
-            &download.display().to_string(),
-            &current.display().to_string(),
-        ])
+        .arg(REPLACE_FLAG)
+        .arg(download)
+        .arg(&current)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
