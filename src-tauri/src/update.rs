@@ -371,7 +371,10 @@ pub fn run_replacer(download: std::path::PathBuf, target: std::path::PathBuf) ->
     // instead of deleting the last thing that can start, and treat a backup
     // beside an intact app as stale.
     if !target.is_file() && backup.is_file() {
-        let _ = fs::rename(&backup, &target);
+        match fs::rename(&backup, &target) {
+            Ok(()) => note_update("restored the previous build after an interrupted swap"),
+            Err(error) => note_update(&format!("could not restore the previous build: {error}")),
+        }
     }
     if target.is_file() {
         let _ = fs::remove_file(&backup);
@@ -435,6 +438,24 @@ pub fn run_replacer(download: std::path::PathBuf, target: std::path::PathBuf) ->
     }
 }
 
+/// The updater copy's command line: the swap flag and both paths as native
+/// arguments, so a non-ASCII download or install folder survives the trip.
+fn updater_command(
+    updater: &std::path::Path,
+    download: &std::path::Path,
+    target: &std::path::Path,
+) -> Command {
+    let mut command = Command::new(updater);
+    command
+        .arg(REPLACE_FLAG)
+        .arg(download)
+        .arg(target)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    command
+}
+
 /// Copies Verse beside the download, then starts that copy as the replacer. Using
 /// Verse itself instead of a script host means no execution policy, antivirus
 /// script scanning or console handles can stop the swap.
@@ -457,13 +478,8 @@ fn start_replacer(download: &std::path::Path) -> Result<std::process::Child, Str
     // Paths go across as native arguments, not display strings: a temp folder or
     // install path under a non-ASCII user name would otherwise arrive mangled and
     // the updater could not find the download or the app.
-    let child = Command::new(&updater)
-        .arg(REPLACE_FLAG)
-        .arg(download)
-        .arg(&current)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
+    let mut command = updater_command(&updater, download, &current);
+    let child = command
         .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS)
         .spawn()
         .map_err(|e| format!("could not start the updater: {e}"))?;
@@ -599,7 +615,25 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::is_newer;
+    use super::{is_newer, updater_command, REPLACE_FLAG};
+    use std::path::Path;
+
+    #[test]
+    fn passes_updater_paths_unchanged() {
+        // A non-ASCII folder must reach the updater byte for byte; a display string
+        // would have turned the accent into U+FFFD and the update would fail.
+        let download = Path::new("C:\\Users\\José\\AppData\\Local\\Temp\\Verse—new.exe");
+        let target = Path::new("C:\\Program Files\\José\\Verse\\verse.exe");
+        let command = updater_command(Path::new("updater.exe"), download, target);
+        let args: Vec<_> = command.get_args().collect();
+        assert_eq!(args.len(), 3);
+        assert_eq!(args[0], std::ffi::OsStr::new(REPLACE_FLAG));
+        assert_eq!(args[1], download.as_os_str());
+        assert_eq!(args[2], target.as_os_str());
+        for arg in args {
+            assert!(!arg.to_string_lossy().contains('\u{fffd}'));
+        }
+    }
 
     #[test]
     fn compares_numeric_versions() {
