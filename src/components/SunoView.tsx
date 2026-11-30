@@ -15,6 +15,7 @@ import { SunoMark } from "./SunoMark";
 export function SunoView({ covered }: { covered: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const lastBounds = useRef("");
+  const veiled = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -32,6 +33,9 @@ export function SunoView({ covered }: { covered: boolean }) {
     const key = `${bounds.x}:${bounds.y}:${bounds.width}:${bounds.height}`;
     if (!force && key === lastBounds.current) return;
     lastBounds.current = key;
+    // A resize can arrive while an overlay is open; showing the page then would paint
+    // it over the overlay. It comes back when the overlay closes.
+    if (veiled.current) return;
     try {
       await api.sunoShow(bounds);
       setReady(true);
@@ -77,6 +81,7 @@ export function SunoView({ covered }: { covered: boolean }) {
   // the palette, an overlay, a banner — would sit behind it. Get out of the way.
   useEffect(() => {
     if (!insideTauri()) return;
+    veiled.current = covered;
     if (covered) {
       lastBounds.current = "";
       void api.sunoHide();

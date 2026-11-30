@@ -1040,8 +1040,6 @@ export default function App() {
       ? servicePage.name
       : view === "settings"
       ? "Settings"
-      : view === "suno"
-      ? "Suno"
       : view === "spotify"
         ? "Spotify"
         : view === "liked"
@@ -1063,8 +1061,6 @@ export default function App() {
       ? `${servicePage.capability} · ${servicePage.note}`
       : view === "settings"
       ? "Modules for personalisation, streaming services, versions and backups"
-      : view === "suno"
-      ? "suno.com inside Verse · sign in once and the session is kept"
       : view === "spotify"
         ? spotify.status?.connected
           ? `Remote control${spotify.status.name ? ` · ${spotify.status.name}` : ""}`
@@ -1265,7 +1261,6 @@ export default function App() {
             {view !== "settings" &&
               view !== "services" &&
               view !== "liked" &&
-              view !== "suno" &&
               !servicePageId && (
             <div className="row-actions">
               {playlist && (
