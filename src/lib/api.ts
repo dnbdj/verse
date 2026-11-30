@@ -21,7 +21,14 @@ export type ReleaseInfo = {
   downloadSize: number;
 };
 
+/** Where the Suno page sits inside the app window, in CSS pixels. */
+export type SunoBounds = { x: number; y: number; width: number; height: number };
+
 export const api = {
+  /** Shows suno.com inside the app window at the given content area. */
+  sunoShow: (bounds: SunoBounds) => invoke<void>("suno_show", bounds),
+  /** Hides the Suno page without unloading it, keeping the session and page state. */
+  sunoHide: () => invoke<void>("suno_hide"),
   listTracks: () => invoke<Track[]>("list_tracks"),
   listFolders: () => invoke<Folder[]>("list_folders"),
   addFolder: (path: string) => invoke<ScanSummary>("add_folder", { path }),

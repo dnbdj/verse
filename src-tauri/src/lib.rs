@@ -3,6 +3,7 @@ mod deeplink;
 mod lyrics;
 mod scan;
 mod spotify;
+mod suno;
 mod update;
 
 use db::{now_ms, Db, Folder, LyricsPayload, Playlist, RemoteTrack, Track};
@@ -627,6 +628,8 @@ pub fn run() {
             update::check_for_update,
             update::install_update,
             update::list_releases,
+            suno::suno_show,
+            suno::suno_hide,
             save_bundle,
             open_bundle,
             lyrics_for,

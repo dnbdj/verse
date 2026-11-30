@@ -13,6 +13,7 @@ import {
   TrashIcon,
 } from "./icons";
 import { ServiceLogo } from "./ServiceLogo";
+import { SunoMark } from "./SunoMark";
 
 type Props = {
   view: string;
@@ -196,6 +197,19 @@ export function Sidebar({
         >
           <span>All services</span>
           <span className="nav-count">{SERVICES.length}</span>
+        </button>
+        <button
+          className="nav-item"
+          data-active={view === "suno"}
+          onClick={() => onNavigate("suno")}
+          title="Suno — suno.com inside Verse, signed in once"
+        >
+          <span className="nav-service-name">
+            <span className="nav-mark" style={{ background: "#16151c" }}>
+              <SunoMark size={11} />
+            </span>
+            Suno
+          </span>
         </button>
         {pinned.map((id, index) => {
             const service = serviceById(id);

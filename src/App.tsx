@@ -58,6 +58,7 @@ import { NowPlaying } from "./components/NowPlaying";
 import { ServicesView } from "./components/ServicesView";
 import { SettingsView } from "./components/SettingsView";
 import { SpotifyView } from "./components/SpotifyView";
+import { SunoView } from "./components/SunoView";
 import { TrackTable } from "./components/TrackTable";
 import { CloseIcon, MusicIcon, PlayIcon, SearchIcon, ShuffleIcon } from "./components/icons";
 
@@ -722,6 +723,7 @@ export default function App() {
         group: "Go",
         run: () => openServicePage("spotify"),
       },
+      { id: "nav:suno", label: "Suno", group: "Go", run: () => setView("suno") },
       { id: "nav:settings", label: "Settings", group: "Go", run: () => setView("settings") },
       ...SERVICES.flatMap<Command>((service) => {
         const isPinned = pinnedServices.includes(service.id);
@@ -1038,6 +1040,8 @@ export default function App() {
       ? servicePage.name
       : view === "settings"
       ? "Settings"
+      : view === "suno"
+      ? "Suno"
       : view === "spotify"
         ? "Spotify"
         : view === "liked"
@@ -1059,6 +1063,8 @@ export default function App() {
       ? `${servicePage.capability} · ${servicePage.note}`
       : view === "settings"
       ? "Modules for personalisation, streaming services, versions and backups"
+      : view === "suno"
+      ? "suno.com inside Verse · sign in once and the session is kept"
       : view === "spotify"
         ? spotify.status?.connected
           ? `Remote control${spotify.status.name ? ` · ${spotify.status.name}` : ""}`
@@ -1107,6 +1113,16 @@ export default function App() {
     const shuffled = [...playableTracks].sort(() => Math.random() - 0.5);
     player.playQueue(shuffled, 0);
   };
+
+  // The Suno page is a native layer above the app, so any Verse surface drawn over it
+  // (palette, overlays, banners, focus-mode exit) needs it to step aside.
+  const pageCovered =
+    paletteOpen ||
+    shortcutsOpen ||
+    nowPlayingOpen ||
+    Boolean(arrival) ||
+    Boolean(updateInfo) ||
+    appearance.focus;
 
   return (
     <div className="app-shell">
@@ -1231,8 +1247,9 @@ export default function App() {
         onMovePlaylistToFolder={movePlaylistToFolder}
       />
 
-      <main className="main">
-        <div className="main-scroll">
+      <main className="main" data-view={view}>
+        <div className="main-scroll" data-view={view}>
+          {view !== "suno" && (
           <div className="page-head">
             <div>
               <h1
@@ -1245,7 +1262,11 @@ export default function App() {
               <div className="page-sub">{subtitle}</div>
             </div>
 
-            {view !== "settings" && view !== "services" && view !== "liked" && !servicePageId && (
+            {view !== "settings" &&
+              view !== "services" &&
+              view !== "liked" &&
+              view !== "suno" &&
+              !servicePageId && (
             <div className="row-actions">
               {playlist && (
                 <div className="playlist-tools" role="group" aria-label="Playlist actions">
@@ -1313,8 +1334,11 @@ export default function App() {
             </div>
             )}
           </div>
+          )}
 
-          {view === "settings" ? (
+          {view === "suno" ? (
+            <SunoView covered={pageCovered} />
+          ) : view === "settings" ? (
             <SettingsView
               appearance={appearance}
               onDone={() => {

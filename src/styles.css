@@ -578,6 +578,81 @@ textarea {
   min-width: 0;
 }
 
+/* The Suno page is a native child webview laid over this area: no chrome, no bar. */
+.main-scroll[data-view="suno"] {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* The page is a native rectangle that cannot follow a rounded panel, so the panel
+   squares off while it is open: the two edges then meet exactly, corner to corner.
+   The panel is also painted dark, so the one-pixel rim the glass would show along the
+   page's edge disappears instead of drawing a bright hairline around the site. */
+.main[data-view="suno"] {
+  border-radius: 0;
+  background: #0d0c11;
+  backdrop-filter: none;
+}
+
+.suno-host {
+  position: relative;
+  height: 100%;
+}
+
+.suno-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.suno-loading p {
+  margin: 0;
+  max-width: 38ch;
+}
+
+.suno-loading[data-kind="error"] p {
+  color: var(--danger, #ff6b6b);
+}
+
+/* Browser preview only: there is no desktop window to host the site. */
+.suno-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+}
+
+.suno-mark {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #16151c;
+  border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.suno-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.suno-sub {
+  margin-top: 5px;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .page-head {
   display: flex;
   align-items: flex-end;
