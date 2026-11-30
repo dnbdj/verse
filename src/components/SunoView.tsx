@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { insideTauri } from "../lib/platform";
 import { openExternal } from "../lib/services";
+import { planSunoPlacement } from "../lib/sunoPlacement";
 import { SunoMark } from "./SunoMark";
 
 /**
@@ -27,17 +28,17 @@ export function SunoView({ covered }: { covered: boolean }) {
   const place = useCallback(async (force = false) => {
     const element = host.current;
     if (!element) return;
-    const rect = element.getBoundingClientRect();
-    if (rect.width < 2 || rect.height < 2) return;
-    const bounds = { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
-    const key = `${bounds.x}:${bounds.y}:${bounds.width}:${bounds.height}`;
-    if (!force && key === lastBounds.current) return;
-    lastBounds.current = key;
+    const plan = planSunoPlacement(element.getBoundingClientRect(), lastBounds.current, {
+      covered: veiled.current,
+      force,
+    });
+    if (!plan) return;
+    lastBounds.current = plan.key;
     // A resize can arrive while an overlay is open; showing the page then would paint
     // it over the overlay. It comes back when the overlay closes.
-    if (veiled.current) return;
+    if (!plan.show) return;
     try {
-      await api.sunoShow(bounds);
+      await api.sunoShow(plan.bounds);
       setReady(true);
       setError(null);
     } catch (failure) {
