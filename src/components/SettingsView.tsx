@@ -45,6 +45,7 @@ import {
   VolumeIcon,
 } from "./icons";
 import { LookQr } from "./LookQr";
+import { SunoMark } from "./SunoMark";
 import { VersionHistory } from "./VersionHistory";
 
 type Props = {
@@ -64,6 +65,9 @@ type Props = {
   pinned: ServiceId[];
   /** Pins or unpins a streaming service for the sidebar and Alt+1…9. */
   onTogglePin: (id: ServiceId) => void;
+  /** The built-in Suno page, switched on and off from the streaming services list. */
+  suno: boolean;
+  onToggleSuno: () => void;
   savedLooks: SavedLook[];
   /** Builds the JSON bundle text; the file write stays here so App keeps no IO. */
   onExportBundle: () => string;
@@ -248,6 +252,8 @@ export function SettingsView({
   folders,
   pinned,
   onTogglePin,
+  suno,
+  onToggleSuno,
   savedLooks,
   onExportBundle,
   onPlanBundle,
@@ -1464,7 +1470,8 @@ export function SettingsView({
             <div className="settings-head-title">Streaming services</div>
             <div className="settings-head-sub">
               Pinned services sit at the top of Services and answer Alt+1…9 in pin order. Pinning
-              only changes where a service shows; it never changes what it can play.
+              only changes where a service shows; it never changes what it can play. Suno is a
+              page built into Verse, so its switch decides whether the page exists at all.
             </div>
           </div>
           <div className="settings-rows">
@@ -1495,6 +1502,33 @@ export function SettingsView({
                 </div>
               );
             })}
+            <div className="settings-row settings-service-row">
+              <span
+                className="settings-service-mark"
+                style={{ background: "#16151c" }}
+                aria-hidden
+              >
+                <SunoMark size={15} />
+              </span>
+              <div className="settings-label">
+                <div className="setting-title">Suno</div>
+                <div className="setting-sub">
+                  suno.com runs inside Verse with no address bar, signed in once. Switched off,
+                  the page leaves the sidebar, the command palette and Services.
+                </div>
+              </div>
+              <button
+                className="toggle"
+                role="switch"
+                aria-checked={suno}
+                aria-label="Suno page"
+                title={suno ? "Hide the Suno page" : "Show the Suno page"}
+                data-on={suno}
+                onClick={onToggleSuno}
+              >
+                <span className="toggle-thumb" />
+              </button>
+            </div>
           </div>
         </section>
       )}

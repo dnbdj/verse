@@ -1362,6 +1362,8 @@ export default function App() {
               folders={library.folders.length}
               pinned={pinnedServices}
               onTogglePin={togglePin}
+              suno={sunoEnabled}
+              onToggleSuno={() => setSuno(!sunoEnabled)}
               savedLooks={savedLooks}
               onSaveLook={addLook}
               onDeleteLook={deleteLook}
