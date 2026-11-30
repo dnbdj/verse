@@ -12,7 +12,15 @@
  * commits only the version bump, so the release notes list your commits.
  */
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,8 +35,14 @@ const VERSION_FILES = [
   "src-tauri/Cargo.lock",
 ];
 
-const snapshots = [];
+/** File → contents before this run touched it. */
+const snapshots = new Map();
+/** File → the exact text this run wrote, so a late failure cannot clobber newer work. */
+const written = new Map();
+/** Only one release may build at a time: a second run rewrites the same version files. */
+const LOCK = join(root, "artifacts", ".release.lock");
 let bumped = false;
+let locked = false;
 
 function log(message) {
   console.log(`\n\u2192 ${message}`);
@@ -36,8 +50,56 @@ function log(message) {
 
 function restore() {
   for (const [file, contents] of snapshots) {
-    writeFileSync(join(root, file), contents);
+    const absolute = join(root, file);
+    if (written.has(file)) {
+      // Someone else (often a second release) may have written these files after us;
+      // putting our old snapshot back would erase their version.
+      const current = existsSync(absolute) ? readFileSync(absolute, "utf8") : "";
+      if (current !== written.get(file)) {
+        console.error(`release: left ${file} alone — it changed after this run wrote it`);
+        continue;
+      }
+    }
+    writeFileSync(absolute, contents);
   }
+}
+
+function releaseLock() {
+  if (!locked) return;
+  locked = false;
+  rmSync(LOCK, { force: true });
+}
+
+/** Takes the release lock, clearing one left behind by a run that no longer exists. */
+function acquireLock() {
+  mkdirSync(join(root, "artifacts"), { recursive: true });
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      writeFileSync(LOCK, String(process.pid), { flag: "wx" });
+      locked = true;
+      process.on("exit", releaseLock);
+      return;
+    } catch (error) {
+      if (error.code !== "EEXIST") fail(`could not take the release lock: ${error.message}`);
+      const owner = Number(readFileSync(LOCK, "utf8").trim());
+      let alive = false;
+      if (Number.isInteger(owner) && owner > 0) {
+        try {
+          process.kill(owner, 0);
+          alive = true;
+        } catch {
+          // The process is gone; its lock is stale.
+        }
+      }
+      if (alive) {
+        fail(
+          `another release is running (pid ${owner}). Wait for it to finish, or delete artifacts/.release.lock if you know it is gone.`,
+        );
+      }
+      rmSync(LOCK, { force: true });
+    }
+  }
+  fail("could not take the release lock");
 }
 
 function fail(message) {
@@ -66,8 +128,15 @@ function run(command, args, options = {}) {
 const git = (...args) => run("git", args, { capture: true }).stdout.trim();
 
 const readJson = (relative) => JSON.parse(readFileSync(join(root, relative), "utf8"));
+
+/** Writes a text file and remembers it, so a failure only undoes this run's own edits. */
+function writeTracked(relative, text) {
+  written.set(relative, text);
+  writeFileSync(join(root, relative), text);
+}
+
 const writeJson = (relative, value) =>
-  writeFileSync(join(root, relative), `${JSON.stringify(value, null, 2)}\n`);
+  writeTracked(relative, `${JSON.stringify(value, null, 2)}\n`);
 
 function bumpVersion(current, kind) {
   const [major, minor, patch] = current.split(".").map(Number);
@@ -160,6 +229,8 @@ const branch = "main";
 // ---- preflight -------------------------------------------------------------
 log("Checking the repository");
 
+acquireLock();
+
 const branchNow = git("rev-parse", "--abbrev-ref", "HEAD");
 if (branchNow !== branch) {
   fail(`releases are published from ${branch}, but this checkout is on ${branchNow}`);
@@ -188,7 +259,8 @@ if (
 log(`Bumping ${currentVersion} to ${version}`);
 
 for (const file of VERSION_FILES) {
-  if (existsSync(join(root, file))) snapshots.push([file, readFileSync(join(root, file))]);
+  const absolute = join(root, file);
+  if (existsSync(absolute)) snapshots.set(file, readFileSync(absolute));
 }
 bumped = true;
 
@@ -204,7 +276,10 @@ const cargoToml = readFileSync(cargoPath, "utf8");
 if (!/^version = "[^"]*"$/m.test(cargoToml)) {
   fail("src-tauri/Cargo.toml has no package version line");
 }
-writeFileSync(cargoPath, cargoToml.replace(/^version = "[^"]*"$/m, `version = "${version}"`));
+writeTracked(
+  "src-tauri/Cargo.toml",
+  cargoToml.replace(/^version = "[^"]*"$/m, `version = "${version}"`),
+);
 
 // ---- notes -----------------------------------------------------------------
 log("Preparing release notes");
@@ -226,6 +301,27 @@ if (!existsSync(exePath)) {
 }
 if (Date.now() - buildStarted < 1000) {
   log("warning: the build finished suspiciously fast; the exe may be stale");
+}
+
+// A second release (or a late failure from an abandoned one) can rewrite the version
+// files while this build runs: the exe then says 0.4.1 while the tag says 0.4.2.
+// Refuse to publish anything that does not carry the version we are naming.
+log(`Checking the build says ${version}`);
+const built = {
+  package: readJson("package.json").version,
+  cargo: readFileSync(join(root, "src-tauri", "Cargo.toml"), "utf8").match(
+    /^version = "([^"]*)"/m,
+  )?.[1],
+  config: readJson("src-tauri/tauri.conf.json").version,
+};
+if (built.package !== version || built.cargo !== version || built.config !== version) {
+  fail(
+    `the version files no longer say ${version} (package ${built.package}, Cargo ${built.cargo}, config ${built.config}). ` +
+      "Something rewrote them while the build ran — most likely another release. Nothing was committed or published.",
+  );
+}
+if (statSync(exePath).mtimeMs < buildStarted - 2000) {
+  fail("the build left the old exe in place — refusing to publish a stale binary");
 }
 
 const assetName = `Verse-${version}-windows-x64.exe`;
@@ -257,10 +353,22 @@ const release = run(
     "--target",
     branch,
   ],
-  { capture: true },
+  { capture: true, allowFailure: true },
 );
 
+// The tag is already on origin by now, so a failed upload cannot be retried by
+// running the script again; say exactly how to finish the job instead.
+if (release.status !== 0) {
+  const detail = (release.stderr || release.stdout || "").trim();
+  console.error(`\nrelease: the upload failed, but ${tag} is pushed to origin.${detail ? `\n${detail}` : ""}`);
+  console.error(
+    `\nFinish it with:\n  gh release create ${tag} "${assetPath}" --title "Verse ${version}" --notes-file "${notesPath}" --target ${branch}`,
+  );
+  process.exit(1);
+}
+
 console.log(`\nDone. ${release.stdout.trim()}`);
+releaseLock();
 console.log(`Asset: ${assetName}`);
 console.log(
   "Any older Verse install will announce this release the next time it opens.",
