@@ -31,6 +31,7 @@ import {
 } from "./icons";
 import { PlaylistPicker } from "./PlaylistPicker";
 import { ServiceLogo } from "./ServiceLogo";
+import { SunoMark } from "./SunoMark";
 import { SpotifyView } from "./SpotifyView";
 
 type Props = {
@@ -48,6 +49,9 @@ type Props = {
   /** Reorders the pinned shelf; the order is also the Alt+1…9 quick-launch order. */
   onReorderPins: (next: ServiceId[]) => void;
   recent: ServiceId[];
+  /** The built-in Suno page, switched on and off from the directory. */
+  suno: boolean;
+  onToggleSuno: () => void;
   onTouchService: (id: ServiceId) => void;
   onClearRecent: () => void;
   /** Bumped by the palette to focus this view's search field. */
@@ -113,6 +117,8 @@ export function ServicesView({
   onTogglePin,
   onReorderPins,
   recent,
+  suno,
+  onToggleSuno,
   onTouchService,
   onClearRecent,
   searchRequest,
@@ -433,6 +439,38 @@ export function ServicesView({
         </div>
         <div className="service-grid">
           {otherServices.map((entry) => renderCard(entry, false))}
+        </div>
+      </div>
+
+      <div className="service-group">
+        <div className="service-group-label">
+          Built into Verse
+          <span className="service-group-hint">
+            A switch, not a link — off removes it from the sidebar and the palette
+          </span>
+        </div>
+        <div className="panel suno-card">
+          <span className="suno-mark" aria-hidden>
+            <SunoMark size={26} />
+          </span>
+          <div className="suno-copy">
+            <div className="service-label">Suno</div>
+            <div className="suno-sub">
+              suno.com runs inside Verse with no address bar; sign in once and the session is
+              kept. Switched off, the page is gone from the sidebar, the palette and the app.
+            </div>
+          </div>
+          <button
+            className="toggle"
+            role="switch"
+            aria-checked={suno}
+            aria-label="Suno page"
+            title={suno ? "Hide the Suno page" : "Show the Suno page"}
+            data-on={suno}
+            onClick={onToggleSuno}
+          >
+            <span className="toggle-thumb" />
+          </button>
         </div>
       </div>
 

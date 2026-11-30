@@ -100,6 +100,7 @@ export default function App() {
   const servicePage = servicePageId ? serviceById(servicePageId) : null;
   const [pinnedServices, setPinnedServices] = useState<ServiceId[]>(() => loadPrefs().pinned);
   const [recentServices, setRecentServices] = useState<ServiceId[]>(() => loadPrefs().recent);
+  const [sunoEnabled, setSunoEnabled] = useState(() => loadPrefs().suno);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [searchRequest, setSearchRequest] = useState(0);
@@ -141,6 +142,16 @@ export default function App() {
   useEffect(() => {
     savePrefs({ playlistFolders });
   }, [playlistFolders]);
+
+  useEffect(() => {
+    savePrefs({ suno: sunoEnabled });
+  }, [sunoEnabled]);
+
+  /** Switches the built-in Suno page on or off; off also leaves the page. */
+  const setSuno = (enabled: boolean) => {
+    setSunoEnabled(enabled);
+    if (!enabled && view === "suno") setView("services");
+  };
 
   // Track how the user arrived at a control. Chromium's :focus-visible heuristic
   // can miss synthetic/automated key sequences, so the CSS also looks at this flag.
@@ -723,7 +734,9 @@ export default function App() {
         group: "Go",
         run: () => openServicePage("spotify"),
       },
-      { id: "nav:suno", label: "Suno", group: "Go", run: () => setView("suno") },
+      ...(sunoEnabled
+        ? [{ id: "nav:suno", label: "Suno", group: "Go", run: () => setView("suno") }]
+        : []),
       { id: "nav:settings", label: "Settings", group: "Go", run: () => setView("settings") },
       ...SERVICES.flatMap<Command>((service) => {
         const isPinned = pinnedServices.includes(service.id);
@@ -937,6 +950,7 @@ export default function App() {
     albums,
     artists,
     pinnedServices,
+    sunoEnabled,
     appearance.sidebar,
     appearance.focus,
     appearance.artTint,
@@ -1220,6 +1234,7 @@ export default function App() {
         likedCount={spotify.library.liked.length}
         savedCount={savedRemote.length}
         pinned={pinnedServices}
+        sunoEnabled={sunoEnabled}
         onReorderPins={reorderPins}
         onToggleSidebar={() =>
           setAppearance((prev) => ({
@@ -1374,6 +1389,8 @@ export default function App() {
               onTogglePin={togglePin}
               onReorderPins={reorderPins}
               recent={recentServices}
+              suno={sunoEnabled}
+              onToggleSuno={() => setSuno(!sunoEnabled)}
               onTouchService={touchService}
               onClearRecent={clearRecentServices}
               searchRequest={searchRequest}

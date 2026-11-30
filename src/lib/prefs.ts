@@ -39,6 +39,8 @@ export type Prefs = {
   pinned: ServiceId[];
   /** Last used services, newest first. */
   recent: ServiceId[];
+  /** Whether the built-in Suno page is offered at all. */
+  suno: boolean;
   savedLooks: SavedLook[];
   /** Local playlist groups shown in the sidebar's Folders section. */
   playlistFolders: PlaylistFolder[];
@@ -68,6 +70,7 @@ export const DEFAULT_PREFS: Prefs = {
   focus: false,
   pinned: [],
   recent: [],
+  suno: true,
   savedLooks: [],
   playlistFolders: [],
 };
@@ -222,6 +225,7 @@ export function loadPrefs(store: PrefStore = localStorage): Prefs {
         ? cleanServices(parsed.pinned)
         : DEFAULT_PREFS.pinned,
       recent: cleanServices(parsed.recent),
+      suno: parsed.suno !== false,
       savedLooks: validateLooks(parsed.savedLooks),
       playlistFolders: Object.prototype.hasOwnProperty.call(parsed, "playlistFolders")
         ? validatePlaylistFolders(parsed.playlistFolders)

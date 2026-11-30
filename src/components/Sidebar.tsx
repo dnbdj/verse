@@ -26,6 +26,8 @@ type Props = {
   likedCount: number;
   savedCount: number;
   pinned: ServiceId[];
+  /** False when the Suno page is switched off in Services. */
+  sunoEnabled: boolean;
   onOpenService: (id: ServiceId) => void;
   onReorderPins: (next: ServiceId[]) => void;
   onOpenPalette: () => void;
@@ -72,6 +74,7 @@ export function Sidebar({
   likedCount,
   savedCount,
   pinned,
+  sunoEnabled,
   onOpenService,
   onReorderPins,
   onOpenPalette,
@@ -198,19 +201,21 @@ export function Sidebar({
           <span>All services</span>
           <span className="nav-count">{SERVICES.length}</span>
         </button>
-        <button
-          className="nav-item"
-          data-active={view === "suno"}
-          onClick={() => onNavigate("suno")}
-          title="Suno — suno.com inside Verse, signed in once"
-        >
-          <span className="nav-service-name">
-            <span className="nav-mark" style={{ background: "#16151c" }}>
-              <SunoMark size={11} />
+        {sunoEnabled && (
+          <button
+            className="nav-item"
+            data-active={view === "suno"}
+            onClick={() => onNavigate("suno")}
+            title="Suno — suno.com inside Verse, signed in once"
+          >
+            <span className="nav-service-name">
+              <span className="nav-mark" style={{ background: "#16151c" }}>
+                <SunoMark size={11} />
+              </span>
+              Suno
             </span>
-            Suno
-          </span>
-        </button>
+          </button>
+        )}
         {pinned.map((id, index) => {
             const service = serviceById(id);
             return (

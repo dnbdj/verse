@@ -100,6 +100,7 @@ describe("accentTokens", () => {
     focus: false,
     pinned: [],
     recent: [],
+    suno: true,
     savedLooks: [],
     playlistFolders: [],
   });
