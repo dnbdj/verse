@@ -417,31 +417,6 @@ export function ServicesView({
     <div className="services">
       {mode === "directory" && (
         <>
-      {pinnedServices.length > 0 && (
-        <div className="service-group">
-          <div className="service-group-label">
-            <PinIcon size={12} filled />
-            Pinned
-            <span className="service-group-count">{pinnedServices.length}</span>
-            <span className="service-group-hint">Alt+1–9 launches a pinned service</span>
-          </div>
-          <div className="service-grid">
-            {pinnedServices.map((entry, index) => renderCard(entry, true, index))}
-          </div>
-        </div>
-      )}
-
-      <div className="service-group">
-        <div className="service-group-label">
-          {pinnedServices.length > 0 ? "All services" : "Services"}
-          <span className="service-group-count">{SERVICES.length}</span>
-          <span className="service-group-hint">Pin a service to keep it on top and in the sidebar</span>
-        </div>
-        <div className="service-grid">
-          {otherServices.map((entry) => renderCard(entry, false))}
-        </div>
-      </div>
-
       <div className="service-group">
         <div className="service-group-label">
           Built into Verse
@@ -471,6 +446,31 @@ export function ServicesView({
           >
             <span className="toggle-thumb" />
           </button>
+        </div>
+      </div>
+
+      {pinnedServices.length > 0 && (
+        <div className="service-group">
+          <div className="service-group-label">
+            <PinIcon size={12} filled />
+            Pinned
+            <span className="service-group-count">{pinnedServices.length}</span>
+            <span className="service-group-hint">Alt+1–9 launches a pinned service</span>
+          </div>
+          <div className="service-grid">
+            {pinnedServices.map((entry, index) => renderCard(entry, true, index))}
+          </div>
+        </div>
+      )}
+
+      <div className="service-group">
+        <div className="service-group-label">
+          {pinnedServices.length > 0 ? "All services" : "Services"}
+          <span className="service-group-count">{SERVICES.length}</span>
+          <span className="service-group-hint">Pin a service to keep it on top and in the sidebar</span>
+        </div>
+        <div className="service-grid">
+          {otherServices.map((entry) => renderCard(entry, false))}
         </div>
       </div>
 
