@@ -158,8 +158,9 @@ function generatedNotes(version) {
   return [
     `## Verse ${version}`,
     "",
-    "Portable Windows build (x64). Download the `.exe`, run it, and replace your old copy.",
-    "No installer and no account needed.",
+    "Portable Windows x64 build (`.exe`) is included.",
+    "Fedora RPM and AppImage packages are attached after the Fedora release build finishes.",
+    "No installer or account is needed for the portable builds.",
     "",
     "### Changes",
     "",
