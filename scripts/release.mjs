@@ -158,8 +158,9 @@ function generatedNotes(version) {
   return [
     `## Verse ${version}`,
     "",
-    "Portable Windows build (x64). Download the `.exe`, run it, and replace your old copy.",
-    "No installer and no account needed.",
+    "Portable Windows x64 build (`.exe`) is included.",
+    "Fedora RPM and AppImage, Windows MSI and NSIS installers, and a macOS universal DMG",
+    "are attached after the release builds finish. No account is needed.",
     "",
     "### Changes",
     "",
